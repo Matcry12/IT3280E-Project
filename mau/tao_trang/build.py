@@ -261,6 +261,14 @@ def questions(guide):
 
 
 # ---------- vấn đáp ----------
+def match(needle, line):
+    """So phần lệnh, bỏ qua chú thích cuối dòng, để sửa chú thích không làm lạc code."""
+    head = needle.split("  #")[0].rstrip()
+    if not head or needle.lstrip().startswith("#"):
+        return needle in line
+    return head in line.split("  #")[0].rstrip()
+
+
 def find_ref(ref):
     """(tên file, dòng đầu, dòng cuối, dòng code) của một REF trong vandap.py."""
     stem, proc, *rest = ref
@@ -275,8 +283,8 @@ def find_ref(ref):
     top = seek(0, len(lines), lambda l: l == f"{proc}:") if proc else 0
     end = next((i for i in range(top + 1, len(lines)) if lines[i].startswith("# ===")), len(lines))
     if rest:
-        a = seek(top, end, lambda l: rest[0] in l)
-        b = seek(a, end, lambda l: rest[1] in l) + (rest[2] if len(rest) > 2 else 0)
+        a = seek(top, end, lambda l: match(rest[0], l))
+        b = seek(a, end, lambda l: match(rest[1], l)) + (rest[2] if len(rest) > 2 else 0)
     else:
         a, b = top, end - 1
         while not lines[b]:

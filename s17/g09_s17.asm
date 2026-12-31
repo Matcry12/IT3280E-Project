@@ -52,29 +52,29 @@ main:
 
 game_loop:                      # mỗi vòng lặp = 1 khung hình
     jal  read_key               # a0 = phím, hoặc 0 (không chờ)
-    beq  a0, zero, no_key       # không bấm gì thì bỏ qua
+    beq  a0, zero, no_key       # a0 = phím; 0 = không bấm gì thì bỏ qua
     jal  move_paddle            # a0 vẫn đang giữ mã phím
 no_key:
     jal  move_ball              # bóng đi 1 bước
 
     # -- kiểm tra đã có ai thắng chưa
-    li   t0, WIN_SCORE
-    beq  s6, t0, left_wins
-    beq  s7, t0, right_wins
+    li   t0, WIN_SCORE          # t0 = 5 = điểm để thắng
+    beq  s6, t0, left_wins      # s6 = điểm trái, đủ 5 thì thắng
+    beq  s7, t0, right_wins     # s7 = điểm phải, đủ 5 thì thắng
 
 frame_sleep:
     li   a7, 32                 # syscall 32: ngủ a0 mili giây
-    li   a0, DELAY_MS           # nhỏ hơn thì bóng nhanh hơn
+    li   a0, DELAY_MS           # a0 = số ms ngủ; nhỏ hơn thì bóng nhanh hơn
     ecall
     j    game_loop
 
 left_wins:
-    li   a0, 0                  # 0 = bên trái thắng
+    li   a0, 0                  # a0 = 0: bên trái thắng
     jal  game_over              # chỉ quay về nếu bấm R
     j    frame_sleep
 
 right_wins:
-    li   a0, 1                  # 1 = bên phải thắng
+    li   a0, 1                  # a0 = 1: bên phải thắng
     jal  game_over
     j    frame_sleep
 
@@ -86,45 +86,45 @@ init_game:
     sw   ra, 12(sp)             # có gọi thủ tục khác nên phải lưu ra
 
     # -- đặt lại trạng thái
-    li   s0, BALL_X0            # bóng ở giữa
-    li   s1, BALL_Y0
-    li   s2, 1                  # đi sang phải
-    li   s3, 1                  # đi xuống
-    li   s4, PADDLE_START       # hai vợt ở giữa
-    li   s5, PADDLE_START
-    li   s6, 0                  # tỉ số 0 - 0
-    li   s7, 0
+    li   s0, BALL_X0            # s0 = x bóng: ở giữa
+    li   s1, BALL_Y0            # s1 = y bóng: ở giữa
+    li   s2, 1                  # s2 = dx = 1: đi sang phải
+    li   s3, 1                  # s3 = dy = 1: đi xuống
+    li   s4, PADDLE_START       # s4 = y vợt trái: ở giữa
+    li   s5, PADDLE_START       # s5 = y vợt phải: ở giữa
+    li   s6, 0                  # s6 = điểm trái = 0
+    li   s7, 0                  # s7 = điểm phải = 0
 
     # -- xóa cả màn hình: một hình chữ nhật đen 64 x 32
-    li   a0, 0
-    li   a1, 0
-    li   a2, 64
-    li   a3, 32
-    li   a4, BLACK
+    li   a0, 0                  # a0 = x = 0
+    li   a1, 0                  # a1 = y = 0
+    li   a2, 64                 # a2 = rộng 64 ô
+    li   a3, 32                 # a3 = cao 32 ô
+    li   a4, BLACK              # a4 = màu đen
     jal  draw_rect
 
     # -- vẽ vợt trái
-    li   a0, LEFT_X
-    mv   a1, s4
-    li   a2, 1
-    li   a3, PADDLE_H
-    li   a4, GREEN
+    li   a0, LEFT_X             # a0 = x = cột vợt trái
+    mv   a1, s4                 # a1 = y vợt trái
+    li   a2, 1                  # a2 = rộng 1 ô
+    li   a3, PADDLE_H           # a3 = cao 6 ô
+    li   a4, GREEN              # a4 = màu xanh
     jal  draw_rect
 
     # -- vẽ vợt phải
-    li   a0, RIGHT_X
-    mv   a1, s5
-    li   a2, 1
-    li   a3, PADDLE_H
-    li   a4, GREEN
+    li   a0, RIGHT_X            # a0 = x = cột vợt phải
+    mv   a1, s5                 # a1 = y vợt phải
+    li   a2, 1                  # a2 = rộng 1 ô
+    li   a3, PADDLE_H           # a3 = cao 6 ô
+    li   a4, GREEN              # a4 = màu xanh
     jal  draw_rect
 
     # -- vẽ bóng và in tỉ số
-    mv   a0, s0
-    mv   a1, s1
-    li   a2, 1
-    li   a3, 1
-    li   a4, RED
+    mv   a0, s0                 # a0 = x bóng
+    mv   a1, s1                 # a1 = y bóng
+    li   a2, 1                  # a2 = rộng 1 ô
+    li   a3, 1                  # a3 = cao 1 ô
+    li   a4, RED                # a4 = màu đỏ
     jal  draw_rect
     jal  show_score
 
@@ -137,40 +137,40 @@ init_game:
 # Đầu ra: các ô trên màn hình đổi màu. Chỉ dùng thanh ghi t.
 draw_rect:
     # -- địa chỉ ô góc trên trái = screen + (y * 64 + x) * 4
-    slli t0, a1, 6              # y * 64 (vì 2^6 = 64)
-    add  t0, t0, a0             # + x = số thứ tự của ô
-    slli t0, t0, 2              # * 4 byte mỗi ô
-    la   t1, screen
-    add  t0, t0, t1
+    slli t0, a1, 6              # t0 = y * 64 (vì 2^6 = 64), a1 = y
+    add  t0, t0, a0             # t0 = số thứ tự của ô (+ a0 = x)
+    slli t0, t0, 2              # t0 * 4 byte mỗi ô = số byte từ đầu screen
+    la   t1, screen             # t1 = địa chỉ đầu screen
+    add  t0, t0, t1             # t0 = địa chỉ ô góc trên trái
 
     mv   t3, t0                 # t3 = địa chỉ đầu hàng đang vẽ
-    mv   t2, a3                 # t2 = số hàng còn lại
+    mv   t2, a3                 # t2 = số hàng còn lại (a3 = cao)
 
 column_loop:                    # vòng ngoài: từng hàng
-    mv   t0, t3                 # t0 = ô đang vẽ
-    mv   t1, a2                 # t1 = số ô còn lại trong hàng
+    mv   t0, t3                 # t0 = địa chỉ ô đang vẽ, từ đầu hàng t3
+    mv   t1, a2                 # t1 = số ô còn lại trong hàng (a2 = rộng)
 
 row_loop:                       # vòng trong: từng ô trong hàng
-    sw   a4, 0(t0)              # ghi màu, ô sáng lên
-    addi t0, t0, 4              # sang ô bên phải
-    addi t1, t1, -1
-    bnez t1, row_loop
+    sw   a4, 0(t0)              # ghi màu a4 vào ô t0, ô sáng lên
+    addi t0, t0, 4              # t0 = địa chỉ ô bên phải
+    addi t1, t1, -1             # t1 = số ô còn lại, bớt 1
+    bnez t1, row_loop           # t1 chưa về 0 thì tô ô tiếp
 
-    addi t3, t3, 256            # xuống 1 hàng: 64 ô * 4 byte
-    addi t2, t2, -1
-    bnez t2, column_loop
+    addi t3, t3, 256            # t3 = đầu hàng dưới: 64 ô * 4 byte
+    addi t2, t2, -1             # t2 = số hàng còn lại, bớt 1
+    bnez t2, column_loop        # t2 chưa về 0 thì vẽ hàng tiếp
     ret
 
 # === read_key: xem có phím mới không (KHÔNG chờ) ===
 # Đầu vào: không có.
 # Đầu ra: a0 = mã ASCII của phím, hoặc 0 nếu không có phím.
 read_key:
-    li   t0, KEY_CTRL
-    lw   t1, 0(t0)
-    andi t1, t1, 1              # chỉ giữ bit 0 (bit ready)
-    li   a0, 0                  # mặc định: không có phím
-    beq  t1, zero, read_key_end # chưa có phím thì về ngay
-    lw   a0, 4(t0)              # đọc mã phím, bit ready tự về 0
+    li   t0, KEY_CTRL           # t0 = địa chỉ điều khiển bàn phím
+    lw   t1, 0(t0)              # t1 = giá trị thanh điều khiển
+    andi t1, t1, 1              # t1 = chỉ giữ bit 0 (bit ready)
+    li   a0, 0                  # a0 = 0, mặc định: không có phím
+    beq  t1, zero, read_key_end  # t1 = 0: chưa có phím thì về ngay
+    lw   a0, 4(t0)              # a0 = mã phím, bit ready tự về 0
 read_key_end:
     ret
 
@@ -182,85 +182,85 @@ move_paddle:
     sw   ra, 12(sp)
 
     # -- phím nào? (cả chữ thường và chữ hoa)
-    li   t0, 'w'
-    beq  a0, t0, left_up
+    li   t0, 'w'                # t0 = phím cần so với a0
+    beq  a0, t0, left_up        # a0 = phím vừa bấm; w: trái lên
     li   t0, 'W'
-    beq  a0, t0, left_up
+    beq  a0, t0, left_up        # W: trái lên
     li   t0, 's'
-    beq  a0, t0, left_down
+    beq  a0, t0, left_down      # s: trái xuống
     li   t0, 'S'
-    beq  a0, t0, left_down
+    beq  a0, t0, left_down      # S: trái xuống
     li   t0, 'i'
-    beq  a0, t0, right_up
+    beq  a0, t0, right_up       # i: phải lên
     li   t0, 'I'
-    beq  a0, t0, right_up
+    beq  a0, t0, right_up       # I: phải lên
     li   t0, 'k'
-    beq  a0, t0, right_down
+    beq  a0, t0, right_down     # k: phải xuống
     li   t0, 'K'
-    beq  a0, t0, right_down
+    beq  a0, t0, right_down     # K: phải xuống
     j    paddle_done            # phím khác: không làm gì
 
     # -- vợt trái: tính y mới vào t0, không cho ra ngoài 0..26
 left_up:
-    addi t0, s4, NEG_STEP
-    bge  t0, zero, update_left
-    li   t0, 0                  # quá mép trên thì lấy 0
+    addi t0, s4, NEG_STEP       # t0 = y mới = y vợt trái s4 - 2
+    bge  t0, zero, update_left  # t0 = y mới, >= 0 thì hợp lệ
+    li   t0, 0                  # t0 = 0: quá mép trên thì lấy 0
     j    update_left
 left_down:
-    addi t0, s4, STEP
-    li   t1, PADDLE_MAX
-    ble  t0, t1, update_left
-    mv   t0, t1                 # quá mép dưới thì lấy 26
+    addi t0, s4, STEP           # t0 = y mới = y vợt trái s4 + 2
+    li   t1, PADDLE_MAX         # t1 = 26 = y lớn nhất của vợt
+    ble  t0, t1, update_left    # t0 = y mới, <= t1 (26) thì hợp lệ
+    mv   t0, t1                 # t0 = 26: quá mép dưới thì lấy t1
     j    update_left
 
     # -- vợt phải: giống hệt, nhưng dùng s5
 right_up:
-    addi t0, s5, NEG_STEP
-    bge  t0, zero, update_right
-    li   t0, 0
+    addi t0, s5, NEG_STEP       # t0 = y mới = y vợt phải s5 - 2
+    bge  t0, zero, update_right  # t0 = y mới, >= 0 thì hợp lệ
+    li   t0, 0                  # t0 = 0: y mới của vợt phải
     j    update_right
 right_down:
-    addi t0, s5, STEP
-    li   t1, PADDLE_MAX
-    ble  t0, t1, update_right
-    mv   t0, t1
+    addi t0, s5, STEP           # t0 = y mới = y vợt phải s5 + 2
+    li   t1, PADDLE_MAX         # t1 = 26 = y lớn nhất của vợt
+    ble  t0, t1, update_right   # t0 = y mới, <= t1 (26) thì hợp lệ
+    mv   t0, t1                 # t0 = 26: y mới của vợt phải
     j    update_right
 
     # -- xóa vợt trái cũ, vẽ vợt trái mới
 update_left:
-    beq  t0, s4, paddle_done    # đã ở mép, không đổi
-    sw   t0, 8(sp)              # draw_rect làm mất t0 nên cất đi
-    li   a0, LEFT_X
-    mv   a1, s4
-    li   a2, 1
-    li   a3, PADDLE_H
-    li   a4, BLACK              # vẽ màu đen = xóa
+    beq  t0, s4, paddle_done    # t0 (y mới) bằng s4 (y cũ): ở mép, không đổi
+    sw   t0, 8(sp)              # cất t0 = y mới, vì draw_rect làm mất t0
+    li   a0, LEFT_X             # a0 = x = cột vợt trái
+    mv   a1, s4                 # a1 = y cũ vợt trái
+    li   a2, 1                  # a2 = rộng 1 ô
+    li   a3, PADDLE_H           # a3 = cao 6 ô
+    li   a4, BLACK              # a4 = màu đen: vẽ đen = xóa
     jal  draw_rect
-    lw   s4, 8(sp)              # s4 = y mới
-    li   a0, LEFT_X
-    mv   a1, s4
-    li   a2, 1
-    li   a3, PADDLE_H
-    li   a4, GREEN
+    lw   s4, 8(sp)              # s4 = y mới (lấy lại từ t0 đã cất)
+    li   a0, LEFT_X             # a0 = x = cột vợt trái
+    mv   a1, s4                 # a1 = y mới vợt trái
+    li   a2, 1                  # a2 = rộng 1 ô
+    li   a3, PADDLE_H           # a3 = cao 6 ô
+    li   a4, GREEN              # a4 = màu xanh
     jal  draw_rect
     j    paddle_done
 
     # -- xóa vợt phải cũ, vẽ vợt phải mới
 update_right:
-    beq  t0, s5, paddle_done
-    sw   t0, 8(sp)
-    li   a0, RIGHT_X
-    mv   a1, s5
-    li   a2, 1
-    li   a3, PADDLE_H
-    li   a4, BLACK
+    beq  t0, s5, paddle_done    # t0 (y mới) bằng s5 (y cũ): ở mép, không đổi
+    sw   t0, 8(sp)              # cất t0 = y mới vợt phải
+    li   a0, RIGHT_X            # a0 = x = cột vợt phải
+    mv   a1, s5                 # a1 = y cũ vợt phải
+    li   a2, 1                  # a2 = rộng 1 ô
+    li   a3, PADDLE_H           # a3 = cao 6 ô
+    li   a4, BLACK              # a4 = màu đen = xóa
     jal  draw_rect
-    lw   s5, 8(sp)
-    li   a0, RIGHT_X
-    mv   a1, s5
-    li   a2, 1
-    li   a3, PADDLE_H
-    li   a4, GREEN
+    lw   s5, 8(sp)              # s5 = y mới (lấy lại từ t0 đã cất)
+    li   a0, RIGHT_X            # a0 = x = cột vợt phải
+    mv   a1, s5                 # a1 = y mới vợt phải
+    li   a2, 1                  # a2 = rộng 1 ô
+    li   a3, PADDLE_H           # a3 = cao 6 ô
+    li   a4, GREEN              # a4 = màu xanh
     jal  draw_rect
 
 paddle_done:
@@ -277,85 +277,85 @@ move_ball:
     sw   ra, 12(sp)
 
     # -- 1. tường trên và dưới: t1 = y sắp tới
-    add  t1, s1, s3
-    li   t2, 31
-    blt  t1, zero, flip_y       # y < 0: vượt tường trên
-    ble  t1, t2, y_ok           # 0..31: hợp lệ
+    add  t1, s1, s3             # t1 = y sắp tới = y bóng s1 + dy s3
+    li   t2, 31                 # t2 = 31 = hàng dưới cùng
+    blt  t1, zero, flip_y       # t1 = y sắp tới < 0: vượt tường trên
+    ble  t1, t2, y_ok           # t1 <= t2 (31): 0..31, hợp lệ
 flip_y:
-    neg  s3, s3                 # đổi hướng dọc
-    add  t1, s1, s3             # tính lại y
+    neg  s3, s3                 # s3 = dy: đổi hướng dọc
+    add  t1, s1, s3             # t1 = tính lại y sắp tới = s1 + s3
 y_ok:
 
     # -- 2. t0 = x sắp tới, có đụng cột vợt không?
-    add  t0, s0, s2
-    li   t2, LEFT_X
-    beq  t0, t2, check_left
-    li   t2, RIGHT_X
-    beq  t0, t2, check_right
+    add  t0, s0, s2             # t0 = x sắp tới = x bóng s0 + dx s2
+    li   t2, LEFT_X             # t2 = cột vợt trái
+    beq  t0, t2, check_left     # t0 = x sắp tới, t2 = cột vợt trái
+    li   t2, RIGHT_X            # t2 = cột vợt phải
+    beq  t0, t2, check_right    # t0 = x sắp tới, t2 = cột vợt phải
     j    ball_go                # đang ở giữa sân
 
     # -- 3a. cột vợt trái: bóng có nằm trong 6 ô của vợt không?
 check_left:
-    sub  t3, t1, s4             # bóng cách đầu trên của vợt mấy ô
-    blt  t3, zero, left_miss    # âm: bóng ở trên vợt
-    li   t4, PADDLE_LAST
-    blt  t4, t3, left_miss      # > 5: bóng ở dưới vợt
+    sub  t3, t1, s4             # t3 = y sắp tới t1 - y vợt trái s4
+    blt  t3, zero, left_miss    # t3 < 0: bóng ở trên vợt
+    li   t4, PADDLE_LAST        # t4 = 5 = ô cuối của vợt
+    blt  t4, t3, left_miss      # t3 > t4 (5): bóng ở dưới vợt
     j    bounce                 # trúng vợt
 
     # -- 3b. cột vợt phải: giống hệt, nhưng dùng s5
 check_right:
-    sub  t3, t1, s5
-    blt  t3, zero, right_miss
-    li   t4, PADDLE_LAST
-    blt  t4, t3, right_miss
+    sub  t3, t1, s5             # t3 = y sắp tới t1 - y vợt phải s5
+    blt  t3, zero, right_miss   # t3 < 0: bóng ở trên vợt
+    li   t4, PADDLE_LAST        # t4 = 5 = ô cuối của vợt
+    blt  t4, t3, right_miss     # t3 > t4 (5): bóng ở dưới vợt
 
     # -- trúng vợt: bật ngược lại
 bounce:
-    neg  s2, s2                 # đổi hướng ngang
-    add  t0, s0, s2             # tính lại x
+    neg  s2, s2                 # s2 = dx: đổi hướng ngang
+    add  t0, s0, s2             # t0 = tính lại x sắp tới = s0 + s2
 
     # -- 4. xóa bóng cũ, cập nhật vị trí, vẽ bóng mới
 ball_go:
-    sw   t0, 8(sp)              # cất x, y mới vì draw_rect
-    sw   t1, 4(sp)              # sẽ làm mất t0, t1
-    mv   a0, s0
-    mv   a1, s1
-    li   a2, 1
-    li   a3, 1
-    li   a4, BLACK
+    sw   t0, 8(sp)              # cất t0 = x mới (draw_rect làm mất t0, t1)
+    sw   t1, 4(sp)              # cất t1 = y mới
+    mv   a0, s0                 # a0 = x cũ của bóng
+    mv   a1, s1                 # a1 = y cũ của bóng
+    li   a2, 1                  # a2 = rộng 1 ô
+    li   a3, 1                  # a3 = cao 1 ô
+    li   a4, BLACK              # a4 = màu đen = xóa
     jal  draw_rect
-    lw   s0, 8(sp)
-    lw   s1, 4(sp)
+    lw   s0, 8(sp)              # s0 = x mới (từ t0 đã cất)
+    lw   s1, 4(sp)              # s1 = y mới (từ t1 đã cất)
     j    draw_ball
 
     # -- trượt bóng: đối phương được điểm, bóng đi về phía người thua
 left_miss:
-    addi s7, s7, 1              # bên phải được 1 điểm
-    li   s2, -1                 # giao bóng về bên trái
+    addi s7, s7, 1              # s7: bên phải được 1 điểm
+    li   s2, -1                 # s2 = dx = -1: giao bóng về bên trái
     j    new_round
 right_miss:
-    addi s6, s6, 1              # bên trái được 1 điểm
-    li   s2, 1                  # giao bóng về bên phải
+    addi s6, s6, 1              # s6: bên trái được 1 điểm
+    li   s2, 1                  # s2 = dx = 1: giao bóng về bên phải
 
     # -- xóa bóng, đưa về giữa sân, in tỉ số mới
 new_round:
-    mv   a0, s0
-    mv   a1, s1
-    li   a2, 1
-    li   a3, 1
-    li   a4, BLACK
+    mv   a0, s0                 # a0 = x cũ của bóng
+    mv   a1, s1                 # a1 = y cũ của bóng
+    li   a2, 1                  # a2 = rộng 1 ô
+    li   a3, 1                  # a3 = cao 1 ô
+    li   a4, BLACK              # a4 = màu đen = xóa
     jal  draw_rect
-    li   s0, BALL_X0
-    li   s1, BALL_Y0
+    li   s0, BALL_X0            # s0 = x bóng: về giữa sân
+    li   s1, BALL_Y0            # s1 = y bóng: về giữa sân
     jal  show_score
 
     # -- vẽ bóng (dùng chung cho cả hai trường hợp)
 draw_ball:
-    mv   a0, s0
-    mv   a1, s1
-    li   a2, 1
-    li   a3, 1
-    li   a4, RED
+    mv   a0, s0                 # a0 = x bóng (vị trí mới)
+    mv   a1, s1                 # a1 = y bóng (vị trí mới)
+    li   a2, 1                  # a2 = rộng 1 ô
+    li   a3, 1                  # a3 = cao 1 ô
+    li   a4, RED                # a4 = màu đỏ
     jal  draw_rect
 
     lw   ra, 12(sp)
@@ -366,12 +366,12 @@ draw_ball:
 # Đầu vào: a0 = mã ký tự.
 # Đầu ra: ký tự hiện trên Display.
 put_char:
-    li   t0, DISP_CTRL
+    li   t0, DISP_CTRL          # t0 = địa chỉ điều khiển Display
 wait_display:                   # ở đây PHẢI chờ, nếu không mất chữ
-    lw   t1, 0(t0)
-    andi t1, t1, 1
-    beq  t1, zero, wait_display
-    sw   a0, 4(t0)              # 0xFFFF000C: nơi nhận ký tự
+    lw   t1, 0(t0)              # t1 = giá trị thanh điều khiển
+    andi t1, t1, 1              # t1 = chỉ giữ bit 0 (bit ready)
+    beq  t1, zero, wait_display  # t1 = 0: chưa sẵn sàng thì đợi
+    sw   a0, 4(t0)              # a0 = ký tự, ghi vào 0xFFFF000C để in
     ret
 
 # === put_string: in một chuỗi ra Display ===
@@ -381,12 +381,12 @@ put_string:
     addi sp, sp, -16
     sw   ra, 12(sp)             # gọi put_char nên phải lưu ra
     sw   s8, 8(sp)              # mượn s8 thì phải trả lại
-    mv   s8, a0                 # s8 = con trỏ chuỗi
+    mv   s8, a0                 # s8 = con trỏ chuỗi (a0 = địa chỉ)
 string_loop:
-    lb   a0, 0(s8)              # lấy 1 ký tự
-    beq  a0, zero, string_end   # gặp 0 là hết chuỗi
+    lb   a0, 0(s8)              # a0 = 1 ký tự tại địa chỉ s8
+    beq  a0, zero, string_end   # a0 = 0 là hết chuỗi
     jal  put_char
-    addi s8, s8, 1              # sang ký tự kế
+    addi s8, s8, 1              # s8 = địa chỉ ký tự kế
     j    string_loop
 string_end:
     lw   s8, 8(sp)
@@ -401,17 +401,17 @@ show_score:
     addi sp, sp, -16
     sw   ra, 12(sp)
 
-    li   a0, '\n'               # mỗi tỉ số nằm trên một dòng mới
+    li   a0, '\n'               # a0 = xuống dòng: mỗi tỉ số 1 dòng
     jal  put_char
-    la   a0, str_left
+    la   a0, str_left           # a0 = địa chỉ chuỗi "LEFT "
     jal  put_string
-    addi a0, s6, '0'            # số 0..5 -> ký tự '0'..'5'
+    addi a0, s6, '0'            # a0 = ký tự '0'..'5' của s6 = điểm trái
     jal  put_char
-    la   a0, str_dash
+    la   a0, str_dash           # a0 = địa chỉ chuỗi " - "
     jal  put_string
-    addi a0, s7, '0'
+    addi a0, s7, '0'            # a0 = ký tự số của s7 = điểm phải
     jal  put_char
-    la   a0, str_right
+    la   a0, str_right          # a0 = địa chỉ chuỗi " RIGHT"
     jal  put_string
 
     lw   ra, 12(sp)
@@ -426,29 +426,29 @@ game_over:
     sw   ra, 12(sp)
 
     # -- in ai thắng và cách chơi tiếp
-    bnez a0, say_right
-    la   a0, str_lwin
+    bnez a0, say_right          # a0 = bên thắng, khác 0 là phải
+    la   a0, str_lwin           # a0 = địa chỉ chuỗi "LEFT WINS"
     j    say_winner
 say_right:
-    la   a0, str_rwin
+    la   a0, str_rwin           # a0 = địa chỉ chuỗi "RIGHT WINS"
 say_winner:
     jal  put_string
-    la   a0, str_again
+    la   a0, str_again          # a0 = địa chỉ chuỗi hỏi R / Q
     jal  put_string
 
     # -- chờ phím R hoặc Q, phím khác bỏ qua
 wait_choice:
     jal  read_key
-    li   t0, 'r'
-    beq  a0, t0, play_again
+    li   t0, 'r'                # t0 = phím cần so với a0
+    beq  a0, t0, play_again     # a0 = phím từ read_key; r: chơi lại
     li   t0, 'R'
-    beq  a0, t0, play_again
+    beq  a0, t0, play_again     # R: chơi lại
     li   t0, 'q'
-    beq  a0, t0, quit_game
+    beq  a0, t0, quit_game      # q: thoát
     li   t0, 'Q'
-    beq  a0, t0, quit_game
+    beq  a0, t0, quit_game      # Q: thoát
     li   a7, 32                 # syscall 32: ngủ a0 mili giây cho máy đỡ bận
-    li   a0, DELAY_MS
+    li   a0, DELAY_MS           # a0 = số ms ngủ
     ecall
     j    wait_choice
 
